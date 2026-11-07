@@ -9,14 +9,19 @@ const TOKEN_KEY = 'iep_auth_token';
  */
 export const authTokenAtom = atom({
   key: 'authToken',
-  default: typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null,
+  default: null,
   effects: [
-    function syncTokenToStorage({ onSet }) {
-      onSet(function handleSet(newToken) {
-        if (newToken) {
-          localStorage.setItem(TOKEN_KEY, newToken);
-        } else {
+    function syncTokenToStorage({ setSelf, onSet }) {
+      const savedToken = localStorage.getItem(TOKEN_KEY);
+      if (savedToken) {
+        setSelf(savedToken);
+      }
+
+      onSet(function handleSet(newToken, _oldToken, isReset) {
+        if (isReset || !newToken) {
           localStorage.removeItem(TOKEN_KEY);
+        } else {
+          localStorage.setItem(TOKEN_KEY, newToken);
         }
       });
     },
