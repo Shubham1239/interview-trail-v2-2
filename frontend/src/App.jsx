@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { useRecoilCallback, useRecoilValue, useSetRecoilState } from 'recoil';
+import { useRecoilCallback, useSetRecoilState } from 'recoil';
 import { authTokenAtom, currentUserAtom, authLoadingAtom } from './atoms/auth';
 import { configureAxiosClient } from './api/axios';
-import { fetchMe } from './api/auth';
+import { refreshSession } from './api/auth';
 import { ROLES } from './roles';
 
 import Navbar from './components/Navbar';
@@ -20,8 +20,6 @@ import PostFormPage from './pages/PostFormPage';
 import DashboardPage from './pages/DashboardPage';
 
 export default function App() {
-  const token = useRecoilValue(authTokenAtom);
-  const setUser = useSetRecoilState(currentUserAtom);
   const setLoading = useSetRecoilState(authLoadingAtom);
 
   // api/axios.js is a plain file, not a component — it can't read Recoil
@@ -40,23 +38,32 @@ export default function App() {
     };
   }, []);
 
+  // [REFRESH TOKEN] Stores the new access token (and user) that came back from /auth/refresh.
+  const applyRefreshedSession = useRecoilCallback(function makeApplySession({ set }) {
+    return function applySession(session) {
+      set(authTokenAtom, session.token);
+      if (session.user) set(currentUserAtom, session.user);
+    };
+  }, []);
+
   useEffect(
     function wireAxios() {
-      configureAxiosClient({ getToken: getToken, onUnauthorized: clearSession });
+      configureAxiosClient({
+        getToken: getToken,
+        onUnauthorized: clearSession,
+        onTokenRefreshed: applyRefreshedSession,
+      });
     },
-    [getToken, clearSession]
+    [getToken, clearSession, applyRefreshedSession]
   );
 
-  // If a token was already saved from a previous visit, confirm it's
-  // still valid and load the user's profile.
+  // [REFRESH TOKEN] On every page load the access token is gone (memory only), so
+  // ask the backend for a new one using the refresh cookie. If the cookie is
+  // valid the user stays logged in; if not, they are simply logged out.
   useEffect(
-    function checkExistingSession() {
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-      fetchMe()
-        .then(setUser)
+    function restoreSession() {
+      refreshSession()
+        .then(applyRefreshedSession)
         .catch(function handleFailure() {
           clearSession();
         })
@@ -65,7 +72,7 @@ export default function App() {
         });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [token]
+    []
   );
 
   return (

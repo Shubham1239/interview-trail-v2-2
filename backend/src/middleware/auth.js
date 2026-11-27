@@ -13,7 +13,7 @@ export const requireAuth = asyncHandler(async function requireAuth(req, _res, ne
 
   let payload;
   try {
-    payload = jwt.verify(token, process.env.JWT_SECRET);
+    payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET); // [REFRESH TOKEN] access secret
   } catch {
     throw new ApiError(401, 'Session expired or invalid — please log in again');
   }

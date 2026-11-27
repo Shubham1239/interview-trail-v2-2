@@ -23,7 +23,8 @@ just how to get both running together in VS Code.
 
 Edit `backend/.env`:
 - `MONGODB_URI` — local `mongod` or a MongoDB Atlas connection string
-- `JWT_SECRET` — any long random string
+- `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` — two different long random strings
+- `JWT_ACCESS_EXPIRES_IN` (default `15m`) and `JWT_REFRESH_EXPIRES_IN` (default `7d`)
 
 Then:
 

@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useRecoilState, useResetRecoilState, useRecoilValue } from 'recoil';
 import { authTokenAtom, currentUserAtom, authLoadingAtom } from '../atoms/auth';
 import { isAuthenticatedSelector } from '../selectors/auth';
-import { loginUser, registerUser } from '../api/auth';
+import { loginUser, registerUser, logoutUser } from '../api/auth';
 
 /** The one place pages call to log in/register/log out, so auth atoms
  * are never written to directly from a page component. */
@@ -35,8 +35,15 @@ export default function useAuth() {
     [setToken, setUser]
   );
 
+  // [REFRESH TOKEN] Tell the server first, so it deletes the refresh token from the
+  // DB and clears the cookie. Even if that call fails we still log out locally.
   const logout = useCallback(
-    function logout() {
+    async function logout() {
+      try {
+        await logoutUser();
+      } catch {
+        // ignore: the local logout below must always happen
+      }
       resetToken();
       resetUser();
     },

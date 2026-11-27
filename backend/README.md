@@ -9,7 +9,7 @@ Built to match the frontend's `src/api/*.js` calls exactly.
     npm install
     cp .env.example .env
     # set MONGODB_URI (local mongod, or a free Atlas cluster)
-    # set JWT_SECRET to any long random string
+    # set JWT_ACCESS_SECRET and JWT_REFRESH_SECRET to two DIFFERENT long random strings
     npm run dev
 
 Runs on **port 5001** by default — port 5000 clashes with AirPlay
@@ -31,10 +31,11 @@ Receiver on macOS, so this avoids that.
 
 ## API surface
 
-    POST   /api/auth/register        { name, email, password } -> { token, user }
-    POST   /api/auth/login           { email, password }       -> { token, user }
+    POST   /api/auth/register        { name, email, password } -> { token, user } + refresh cookie
+    POST   /api/auth/login           { email, password }       -> { token, user } + refresh cookie
+    POST   /api/auth/refresh         (refresh cookie)          -> { token, user } + new refresh cookie
     GET    /api/auth/me              (auth)                    -> user
-    POST   /api/auth/logout          (auth)                    -> { ok }
+    POST   /api/auth/logout          (refresh cookie)          -> { ok }
 
     GET    /api/posts                ?page&pageSize&q&tags&sortBy&company
     GET    /api/posts/:postId
@@ -53,6 +54,12 @@ Receiver on macOS, so this avoids that.
   `middleware/auth.js` verifies it on every protected route and loads the
   fresh user from MongoDB — so a role change or ban takes effect on the
   very next request, not just at token-issue time.
+- **Refresh tokens**: `token` in the JSON is a 15-minute access token. The
+  7-day refresh token lives only in an HttpOnly cookie (path `/api/auth`) and
+  as a SHA-256 hash in the `RefreshToken` collection. `POST /auth/refresh`
+  rotates it (old one marked used, new one issued). Re-using an old one
+  deletes all of that user's sessions. Logout deletes the stored token.
+  Search the code for `[REFRESH TOKEN]` to see every place this touches.
 - **RBAC**: `requireRole('moderator')` in `middleware/roles.js` ranks
   roles numerically (user < moderator < admin) and mirrors the frontend's
   `hasMinRole()` — keep both in sync if you add a role.

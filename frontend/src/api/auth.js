@@ -1,4 +1,4 @@
-import axiosClient from './axios';
+import axiosClient, { refreshAccessToken } from './axios';
 
 function unwrap(response) {
   return response.data;
@@ -18,4 +18,10 @@ export function fetchMe() {
 
 export function logoutUser() {
   return axiosClient.post('/auth/logout').then(unwrap);
+}
+
+// [REFRESH TOKEN] Used on page load to restore the session from the refresh cookie.
+// Resolves with { token, user }.
+export function refreshSession() {
+  return refreshAccessToken();
 }
